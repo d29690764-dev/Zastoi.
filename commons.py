@@ -256,4 +256,4 @@ class Commons:
         return None
 
     def save_manifest(self) -> None:
-        self.manifest_path.write_text(json.dumps(self.manifest, ensure_ascii=False, indent=2), "utf-8")0
+        self.manifest_path.write_text(json.dumps(self.manifest, ensure_ascii=False, indent=2), "utf-8")
