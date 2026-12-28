@@ -11,20 +11,31 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
           cache: 'pip'
-
-      - name: Install dependencies
-        run: pip install -r requirements.txt
-
+      - run: pip install -r requirements.txt
+      - name: Syntax check
+        run: python -m compileall -q build_pptx.py wikiimg.py slides_data.py
+      - name: Cache images
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: images-${{ hashFiles('slides_data.py') }}
+      - name: Check wiki access
+        continue-on-error: true
+        run: |
+          curl -sS -m 20 -A "ZastoiDeck/2.0" \
+          "https://ru.wikipedia.org/w/api.php?action=query&meta=siteinfo&format=json" | head -c 150
       - name: Build presentation
-        run: python build_pptx.py --out out/Zastoi_SSSR_1964_1985.pptx
-
+        run: python -u build_pptx.py --out out/Zastoi_SSSR_1964_1985.pptx
+        timeout-minutes: 15
+        env:
+          PYTHONUNBUFFERED: "1"
       - name: Upload presentation
         if: always()
         uses: actions/upload-artifact@v4
@@ -32,6 +43,6 @@ jobs:
           name: zastoi-pptx
           path: |
             out/*.pptx
-            out/SOURCES.md
+            out/IMAGES.md
           if-no-files-found: warn
           retention-days: 30
